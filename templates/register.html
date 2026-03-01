@@ -1,0 +1,646 @@
+{% extends 'base.html' %}
+
+{% block title %}Student Registration{% endblock %}
+
+{% block head %}
+<style>
+    /* ===== Public Registration Page Layout ===== */
+    .register-page {
+        min-height: 100vh;
+        background: var(--bg-primary, #0d1117);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        padding: 40px 20px 80px;
+        position: relative;
+    }
+
+    .register-logo {
+        text-align: center;
+        margin-bottom: 32px;
+    }
+
+    .register-logo h1 {
+        font-size: 2rem;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+    }
+
+    .register-logo h1 i {
+        color: #58a6ff;
+    }
+
+    .register-logo p {
+        color: #8b949e;
+        margin-top: 6px;
+        font-size: 0.95rem;
+    }
+
+    .register-card {
+        background: rgba(22, 27, 34, 0.85);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(48, 54, 61, 0.8);
+        border-radius: 20px;
+        padding: 36px 40px;
+        width: 100%;
+        max-width: 900px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .register-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 40px;
+    }
+
+    .section-title {
+        font-size: 1rem;
+        font-weight: 700;
+        color: #c9d1d9;
+        margin-bottom: 18px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid rgba(48, 54, 61, 0.8);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .section-title i {
+        color: #58a6ff;
+    }
+
+    /* Form Styles */
+    .form-group {
+        margin-bottom: 18px;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 7px;
+        font-size: 0.88rem;
+        color: #8b949e;
+        font-weight: 600;
+    }
+
+    .form-group input,
+    .form-group select {
+        width: 100%;
+        padding: 11px 14px;
+        background: rgba(13, 17, 23, 0.8);
+        border: 1px solid rgba(48, 54, 61, 0.9);
+        border-radius: 10px;
+        color: #c9d1d9;
+        font-size: 0.93rem;
+        font-family: 'Outfit', sans-serif;
+        outline: none;
+        transition: border-color 0.2s, box-shadow 0.2s;
+        box-sizing: border-box;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+        border-color: #58a6ff;
+        box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.12);
+    }
+
+    .form-group select {
+        background: rgba(13, 17, 23, 0.9);
+    }
+
+    .submit-btn {
+        width: 100%;
+        padding: 13px;
+        background: linear-gradient(135deg, #1f6feb, #388bfd);
+        color: #fff;
+        border: none;
+        border-radius: 10px;
+        font-size: 1rem;
+        font-family: 'Outfit', sans-serif;
+        font-weight: 700;
+        cursor: pointer;
+        transition: opacity 0.2s, transform 0.15s, box-shadow 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        margin-top: 4px;
+    }
+
+    .submit-btn:hover:not(:disabled) {
+        opacity: 0.9;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 20px rgba(31, 111, 235, 0.35);
+    }
+
+    .submit-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    .pending-notice {
+        background: rgba(210, 153, 34, 0.1);
+        border: 1px solid rgba(210, 153, 34, 0.35);
+        border-radius: 10px;
+        padding: 11px 15px;
+        font-size: 0.84rem;
+        color: #e3b341;
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        margin-top: 14px;
+    }
+
+    /* ===== Tab Switcher ===== */
+    .capture-tabs {
+        display: flex;
+        border: 1px solid rgba(48, 54, 61, 0.8);
+        border-radius: 10px;
+        overflow: hidden;
+        margin-bottom: 16px;
+    }
+
+    .capture-tab-btn {
+        flex: 1;
+        padding: 10px 12px;
+        background: transparent;
+        border: none;
+        color: #8b949e;
+        font-family: 'Outfit', sans-serif;
+        font-size: 0.87rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s, color 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+    }
+
+    .capture-tab-btn.active-tab {
+        background: rgba(88, 166, 255, 0.15);
+        color: #58a6ff;
+        border-bottom: 2px solid #58a6ff;
+    }
+
+    .capture-tab-btn:hover:not(.active-tab) {
+        background: rgba(255, 255, 255, 0.04);
+        color: #c9d1d9;
+    }
+
+    .capture-panel {
+        display: none;
+    }
+
+    .capture-panel.active {
+        display: block;
+    }
+
+    .webcam-box {
+        background: rgba(13, 17, 23, 0.7);
+        border: 2px dashed rgba(48, 54, 61, 0.9);
+        border-radius: 12px;
+        height: 240px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        position: relative;
+        margin-bottom: 14px;
+    }
+
+    .webcam-box video,
+    .webcam-box img#photo-preview {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .cam-placeholder {
+        text-align: center;
+        color: #8b949e;
+    }
+
+    .cam-placeholder i {
+        font-size: 2.5rem;
+        opacity: 0.4;
+        display: block;
+        margin-bottom: 10px;
+    }
+
+    .cam-controls {
+        display: flex;
+        gap: 10px;
+    }
+
+    .cam-btn {
+        flex: 1;
+        padding: 9px 12px;
+        border: none;
+        border-radius: 9px;
+        font-family: 'Outfit', sans-serif;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        transition: opacity 0.2s, transform 0.15s;
+    }
+
+    .cam-btn:hover {
+        opacity: 0.87;
+        transform: translateY(-1px);
+    }
+
+    .cam-btn.red {
+        background: linear-gradient(135deg, #da3633, #c93c37);
+        color: #fff;
+    }
+
+    .cam-btn.blue {
+        background: rgba(88, 166, 255, 0.18);
+        border: 1px solid #58a6ff;
+        color: #58a6ff;
+    }
+
+    .cam-btn.green {
+        background: linear-gradient(135deg, #1f6feb, #388bfd);
+        color: #fff;
+    }
+
+    /* Upload Zone */
+    .upload-zone {
+        background: rgba(13, 17, 23, 0.6);
+        border: 2px dashed rgba(48, 54, 61, 0.9);
+        border-radius: 12px;
+        height: 240px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: border-color 0.2s, background 0.2s;
+        overflow: hidden;
+        position: relative;
+        margin-bottom: 14px;
+    }
+
+    .upload-zone:hover {
+        border-color: #58a6ff;
+        background: rgba(88, 166, 255, 0.05);
+    }
+
+    .upload-zone.drag-over {
+        border-color: #58a6ff;
+        background: rgba(88, 166, 255, 0.1);
+    }
+
+    .upload-placeholder {
+        text-align: center;
+        color: #8b949e;
+        padding: 20px;
+    }
+
+    .upload-placeholder i {
+        font-size: 2.4rem;
+        opacity: 0.4;
+        display: block;
+        margin-bottom: 10px;
+    }
+
+    .upload-placeholder p {
+        font-size: 0.88rem;
+        margin-bottom: 4px;
+    }
+
+    .upload-placeholder small {
+        font-size: 0.76rem;
+        opacity: 0.6;
+    }
+
+    #upload-preview {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: none;
+    }
+
+    .success-tip {
+        color: #2ea043;
+        font-size: 0.83rem;
+        margin-top: 10px;
+        display: none;
+        text-align: center;
+    }
+
+    /* ===== Admin Login floating button ===== */
+    .admin-login-btn {
+        position: fixed;
+        bottom: 24px;
+        left: 24px;
+        background: rgba(22, 27, 34, 0.9);
+        border: 1px solid rgba(48, 54, 61, 0.9);
+        color: #8b949e;
+        padding: 9px 16px;
+        border-radius: 30px;
+        text-decoration: none;
+        font-size: 0.8rem;
+        font-family: 'Outfit', sans-serif;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        backdrop-filter: blur(10px);
+        transition: background 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s;
+        z-index: 1000;
+    }
+
+    .admin-login-btn:hover {
+        background: rgba(88, 166, 255, 0.12);
+        color: #58a6ff;
+        border-color: rgba(88, 166, 255, 0.4);
+        box-shadow: 0 4px 20px rgba(88, 166, 255, 0.15);
+    }
+
+    /* Responsive */
+    @media (max-width: 700px) {
+        .register-grid {
+            grid-template-columns: 1fr;
+            gap: 28px;
+        }
+
+        .register-card {
+            padding: 24px 18px;
+        }
+    }
+</style>
+{% endblock %}
+
+{# Always rendered in the public (no-sidebar) layout #}
+{% block auth_content %}
+<div class="register-page">
+
+    <!-- Logo / Branding -->
+    <div class="register-logo">
+        <h1><i class="fas fa-expand-alt"></i> FaceSync</h1>
+        <p>Student Attendance Registration — Fill your details & capture your face</p>
+    </div>
+
+    <!-- Main Card -->
+    <div class="register-card">
+        <div class="register-grid">
+
+            <!-- ===== Left: Details Form ===== -->
+            <div>
+                <div class="section-title"><i class="fas fa-id-card"></i> Your Details</div>
+                <form id="registration-form" method="POST" action="{{ url_for('register') }}">
+                    <div class="form-group">
+                        <label for="roll_number">Roll Number</label>
+                        <input type="text" id="roll_number" name="roll_number" placeholder="e.g. CS2023001" required
+                            autocomplete="off">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="name">Full Name</label>
+                        <input type="text" id="name" name="name" placeholder="Your complete name" required
+                            autocomplete="off">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="department">Department / Class</label>
+                        <select id="department" name="department" required>
+                            <option value="">Select Department</option>
+                            <option value="Computer Science">Computer Science</option>
+                            <option value="Information Technology">Information Technology</option>
+                            <option value="Electronics">Electronics</option>
+                            <option value="Mechanical">Mechanical</option>
+                            <option value="Civil">Civil</option>
+                            <option value="Mathematics">Mathematics</option>
+                            <option value="Physics">Physics</option>
+                        </select>
+                    </div>
+
+                    <input type="hidden" id="face_image_data" name="face_image_data" required>
+
+                    <button type="submit" class="submit-btn" id="submit-btn" disabled>
+                        <i class="fas fa-paper-plane"></i> Submit for Admin Approval
+                    </button>
+                </form>
+
+                <div class="pending-notice">
+                    <i class="fas fa-info-circle" style="margin-top:2px; flex-shrink:0;"></i>
+                    <span>Your registration will be <strong>reviewed by the admin</strong> before you are recognised
+                        during attendance sessions.</span>
+                </div>
+            </div>
+
+            <!-- ===== Right: Biometric Capture ===== -->
+            <div>
+                <div class="section-title"><i class="fas fa-camera"></i> Face Capture</div>
+
+                <!-- Tabs -->
+                <div class="capture-tabs">
+                    <button type="button" class="capture-tab-btn active-tab" id="tab-camera"
+                        onclick="switchTab('camera')">
+                        <i class="fas fa-video"></i> Open Camera
+                    </button>
+                    <button type="button" class="capture-tab-btn" id="tab-upload" onclick="switchTab('upload')">
+                        <i class="fas fa-image"></i> Upload Photo
+                    </button>
+                </div>
+
+                <!-- Camera Panel -->
+                <div class="capture-panel active" id="panel-camera">
+                    <div class="webcam-box" id="webcam-box">
+                        <video id="webcam" autoplay playsinline style="display:none;"></video>
+                        <canvas id="canvas" style="display:none;"></canvas>
+                        <img id="photo-preview" alt="Face preview" style="display:none;">
+                        <div class="cam-placeholder" id="cam-placeholder">
+                            <i class="fas fa-camera"></i>
+                            <p>Click "Start Camera" below</p>
+                        </div>
+                    </div>
+
+                    <div class="cam-controls">
+                        <button type="button" class="cam-btn red" id="start-cam-btn">
+                            <i class="fas fa-video"></i> Start Camera
+                        </button>
+                        <button type="button" class="cam-btn green" id="capture-btn" style="display:none;">
+                            <i class="fas fa-camera"></i> Capture Face
+                        </button>
+                        <button type="button" class="cam-btn blue" id="retake-btn" style="display:none;">
+                            <i class="fas fa-redo"></i> Retake
+                        </button>
+                    </div>
+                    <p class="success-tip" id="cam-status"><i class="fas fa-check-circle"></i> Face captured! Ready to
+                        submit.</p>
+                </div>
+
+                <!-- Upload Panel -->
+                <div class="capture-panel" id="panel-upload">
+                    <input type="file" id="photo-file-input" accept="image/*" style="display:none;">
+
+                    <div class="upload-zone" id="upload-zone"
+                        onclick="document.getElementById('photo-file-input').click()">
+                        <img id="upload-preview" alt="Photo preview">
+                        <div class="upload-placeholder" id="upload-placeholder">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p>Click to upload or drag & drop</p>
+                            <small>Passport size photo · JPG / PNG</small>
+                        </div>
+                    </div>
+
+                    <div class="cam-controls">
+                        <button type="button" class="cam-btn blue" id="change-photo-btn" style="display:none;"
+                            onclick="document.getElementById('photo-file-input').click()">
+                            <i class="fas fa-redo"></i> Change Photo
+                        </button>
+                    </div>
+                    <p class="success-tip" id="upload-status"><i class="fas fa-check-circle"></i> Photo loaded! Ready to
+                        submit.</p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== Floating Admin Login Button ===== -->
+<a href="{{ url_for('login') }}" class="admin-login-btn">
+    <i class="fas fa-shield-alt"></i> Admin Login
+</a>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const faceDataInput = document.getElementById('face_image_data');
+        const submitBtn = document.getElementById('submit-btn');
+
+        function setReady(dataUrl) {
+            faceDataInput.value = dataUrl;
+            submitBtn.removeAttribute('disabled');
+        }
+        function clearReady() {
+            faceDataInput.value = '';
+            submitBtn.setAttribute('disabled', 'true');
+        }
+
+        // ===== Tab Switching =====
+        let stream = null;
+        window.switchTab = function (tab) {
+            document.querySelectorAll('.capture-panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.capture-tab-btn').forEach(b => b.classList.remove('active-tab'));
+            document.getElementById('panel-' + tab).classList.add('active');
+            document.getElementById('tab-' + tab).classList.add('active-tab');
+            clearReady();
+            if (tab !== 'camera' && stream) {
+                stream.getTracks().forEach(t => t.stop());
+                stream = null;
+                const video = document.getElementById('webcam');
+                video.style.display = 'none';
+                document.getElementById('cam-placeholder').style.display = 'flex';
+                document.getElementById('start-cam-btn').style.display = 'flex';
+                document.getElementById('capture-btn').style.display = 'none';
+                document.getElementById('retake-btn').style.display = 'none';
+                document.getElementById('photo-preview').style.display = 'none';
+                document.getElementById('cam-status').style.display = 'none';
+            }
+        };
+
+        // ===== Camera =====
+        const video = document.getElementById('webcam');
+        const canvas = document.getElementById('canvas');
+        const photoPreview = document.getElementById('photo-preview');
+        const placeholder = document.getElementById('cam-placeholder');
+        const startBtn = document.getElementById('start-cam-btn');
+        const captureBtn = document.getElementById('capture-btn');
+        const retakeBtn = document.getElementById('retake-btn');
+        const camStatus = document.getElementById('cam-status');
+
+        startBtn.addEventListener('click', async () => {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = stream;
+                video.style.display = 'block';
+                placeholder.style.display = 'none';
+                startBtn.style.display = 'none';
+                captureBtn.style.display = 'flex';
+            } catch (e) {
+                alert('Could not access webcam. Check browser permissions.');
+            }
+        });
+
+        captureBtn.addEventListener('click', () => {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+            photoPreview.src = dataUrl;
+            photoPreview.style.display = 'block';
+            video.style.display = 'none';
+            captureBtn.style.display = 'none';
+            retakeBtn.style.display = 'flex';
+            camStatus.style.display = 'block';
+            setReady(dataUrl);
+        });
+
+        retakeBtn.addEventListener('click', () => {
+            photoPreview.style.display = 'none';
+            video.style.display = 'block';
+            retakeBtn.style.display = 'none';
+            captureBtn.style.display = 'flex';
+            camStatus.style.display = 'none';
+            clearReady();
+        });
+
+        window.addEventListener('beforeunload', () => {
+            if (stream) stream.getTracks().forEach(t => t.stop());
+        });
+
+        // ===== Upload =====
+        const fileInput = document.getElementById('photo-file-input');
+        const uploadZone = document.getElementById('upload-zone');
+        const uploadPreview = document.getElementById('upload-preview');
+        const uploadPlaceholder = document.getElementById('upload-placeholder');
+        const changePhotoBtn = document.getElementById('change-photo-btn');
+        const uploadStatus = document.getElementById('upload-status');
+
+        function handleFile(file) {
+            if (!file || !file.type.startsWith('image/')) {
+                alert('Please select a valid image file (JPG, PNG, etc.).');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                uploadPreview.src = e.target.result;
+                uploadPreview.style.display = 'block';
+                uploadPlaceholder.style.display = 'none';
+                changePhotoBtn.style.display = 'flex';
+                uploadStatus.style.display = 'block';
+                setReady(e.target.result);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        fileInput.addEventListener('change', () => { if (fileInput.files[0]) handleFile(fileInput.files[0]); });
+
+        uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+        uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('drag-over');
+            handleFile(e.dataTransfer.files[0]);
+        });
+    });
+</script>
+{% endblock %}
+
+{# Fallback: if somehow admin visits with sidebar, show a redirect notice #}
+{% block content %}
+<script>window.location.href = "{{ url_for('register') }}";</script>
+{% endblock %}

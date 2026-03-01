@@ -1,0 +1,360 @@
+{% extends 'base.html' %}
+
+{% block title %}Review Students{% endblock %}
+
+{% block head %}
+<style>
+    .review-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+
+    .review-header h1 {
+        font-size: 1.8rem;
+        color: #fff;
+        margin-bottom: 4px;
+    }
+
+    .review-header p {
+        color: #8b949e;
+        font-size: 0.95rem;
+    }
+
+    .pending-count-badge {
+        background: linear-gradient(135deg, rgba(210, 153, 34, 0.25), rgba(187, 128, 9, 0.15));
+        border: 1px solid rgba(210, 153, 34, 0.45);
+        color: #e3b341;
+        padding: 6px 16px;
+        border-radius: 20px;
+        font-size: 0.88rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    /* ===== Student Cards Grid ===== */
+    .students-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 24px;
+    }
+
+    .student-review-card {
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid rgba(48, 54, 61, 0.7);
+        background: rgba(22, 27, 34, 0.7);
+        backdrop-filter: blur(12px);
+        transition: transform 0.2s, box-shadow 0.2s;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .student-review-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Photo area */
+    .student-photo-area {
+        width: 100%;
+        height: 220px;
+        background: rgba(13, 17, 23, 0.8);
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .student-photo-area img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .no-photo-placeholder {
+        text-align: center;
+        color: #8b949e;
+    }
+
+    .no-photo-placeholder i {
+        font-size: 3.5rem;
+        opacity: 0.3;
+        display: block;
+        margin-bottom: 8px;
+    }
+
+    .no-photo-placeholder p {
+        font-size: 0.85rem;
+    }
+
+    /* Status ribbon */
+    .status-ribbon {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .status-ribbon.pending {
+        background: rgba(210, 153, 34, 0.25);
+        border: 1px solid rgba(210, 153, 34, 0.5);
+        color: #e3b341;
+    }
+
+    /* Student info */
+    .student-card-info {
+        padding: 18px 20px 12px;
+        flex: 1;
+    }
+
+    .student-card-info h4 {
+        font-size: 1.05rem;
+        color: #fff;
+        margin-bottom: 8px;
+    }
+
+    .student-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .student-meta span {
+        font-size: 0.82rem;
+        color: #8b949e;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+    }
+
+    .student-meta span i {
+        color: #58a6ff;
+        width: 14px;
+    }
+
+    /* Action Buttons */
+    .student-card-actions {
+        display: flex;
+        gap: 10px;
+        padding: 14px 20px 18px;
+        border-top: 1px solid rgba(48, 54, 61, 0.5);
+    }
+
+    .btn-approve {
+        flex: 1;
+        padding: 10px;
+        background: linear-gradient(135deg, rgba(46, 160, 67, 0.25), rgba(35, 134, 54, 0.4));
+        color: #2ea043;
+        border: 1px solid rgba(46, 160, 67, 0.4);
+        border-radius: 10px;
+        font-size: 0.88rem;
+        font-family: 'Outfit', sans-serif;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .btn-approve:hover {
+        background: linear-gradient(135deg, rgba(46, 160, 67, 0.45), rgba(35, 134, 54, 0.6));
+        transform: translateY(-1px);
+        box-shadow: 0 4px 15px rgba(46, 160, 67, 0.2);
+    }
+
+    .btn-reject {
+        flex: 1;
+        padding: 10px;
+        background: linear-gradient(135deg, rgba(248, 81, 73, 0.15), rgba(200, 50, 50, 0.25));
+        color: #f85149;
+        border: 1px solid rgba(248, 81, 73, 0.35);
+        border-radius: 10px;
+        font-size: 0.88rem;
+        font-family: 'Outfit', sans-serif;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .btn-reject:hover {
+        background: linear-gradient(135deg, rgba(248, 81, 73, 0.3), rgba(200, 50, 50, 0.45));
+        transform: translateY(-1px);
+        box-shadow: 0 4px 15px rgba(248, 81, 73, 0.2);
+    }
+
+    /* ===== Empty State ===== */
+    .empty-review-state {
+        text-align: center;
+        padding: 80px 20px;
+        color: #8b949e;
+    }
+
+    .empty-review-state i {
+        font-size: 4rem;
+        display: block;
+        margin-bottom: 20px;
+        opacity: 0.25;
+    }
+
+    .empty-review-state h3 {
+        color: #c9d1d9;
+        margin-bottom: 8px;
+        font-size: 1.2rem;
+    }
+
+    .empty-review-state p {
+        font-size: 0.9rem;
+    }
+
+    /* Confirm overlay styling via JS confirm() */
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- ===== Header ===== -->
+<div class="review-header">
+    <div>
+        <h1><i class="fas fa-user-clock" style="color:#e3b341; margin-right:10px;"></i>Review Students</h1>
+        <p>Approve or reject pending student registrations before they appear in attendance.</p>
+    </div>
+    {% if students %}
+    <div class="pending-count-badge">
+        <i class="fas fa-exclamation-circle"></i>
+        {{ students | length }} Pending Review
+    </div>
+    {% endif %}
+</div>
+
+{% if students %}
+<div class="students-grid">
+    {% for student in students %}
+    <div class="student-review-card">
+
+        <!-- Photo -->
+        <div class="student-photo-area">
+            {% if student.photo_data %}
+            <img src="{{ student.photo_data }}" alt="Photo of {{ student.name }}">
+            {% else %}
+            <div class="no-photo-placeholder">
+                <i class="fas fa-user-slash"></i>
+                <p>No photo available</p>
+            </div>
+            {% endif %}
+            <span class="status-ribbon pending">
+                <i class="fas fa-clock"></i> Pending
+            </span>
+        </div>
+
+        <!-- Info -->
+        <div class="student-card-info">
+            <h4>{{ student.name }}</h4>
+            <div class="student-meta">
+                <span><i class="fas fa-id-card"></i> {{ student.roll_number }}</span>
+                <span><i class="fas fa-building"></i> {{ student.department }}</span>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="student-card-actions" id="actions-{{ student.id }}">
+            <!-- Default: Approve + Reject buttons -->
+            <button type="button" class="btn-approve" onclick="showConfirm({{ student.id }}, 'approve')">
+                <i class="fas fa-check-circle"></i> Approve
+            </button>
+            <button type="button" class="btn-reject" onclick="showConfirm({{ student.id }}, 'reject')">
+                <i class="fas fa-times-circle"></i> Reject
+            </button>
+        </div>
+
+        <!-- Hidden confirm row (shown on click) -->
+        <div class="confirm-row" id="confirm-{{ student.id }}"
+            style="display:none; padding:12px 20px 16px; border-top:1px solid rgba(48,54,61,0.5); gap:10px; flex-direction:column; align-items:center;">
+            <p id="confirm-msg-{{ student.id }}" style="font-size:0.85rem; color:#c9d1d9; text-align:center; margin:0;">
+            </p>
+            <div style="display:flex; gap:10px; width:100%;">
+                <form method="POST" id="form-{{ student.id }}" style="flex:1; display:flex;">
+                    <button type="submit" id="confirm-yes-{{ student.id }}" class="btn-approve" style="width:100%;">
+                        <i class="fas fa-check"></i> Yes, Confirm
+                    </button>
+                </form>
+                <button type="button" class="btn-reject" style="flex:1;" onclick="hideConfirm({{ student.id }})">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+            </div>
+        </div>
+
+    </div>
+    {% endfor %}
+</div>
+
+{% else %}
+<!-- ===== Empty State ===== -->
+<div class="glass-card">
+    <div class="empty-review-state">
+        <i class="fas fa-clipboard-check"></i>
+        <h3>All Clear!</h3>
+        <p>No students are pending review right now.</p>
+        <a href="{{ url_for('register') }}" class="btn"
+            style="width:auto; padding:10px 24px; margin-top:20px; display:inline-flex;">
+            <i class="fas fa-user-plus"></i> Register a New Student
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<script>
+    var approveUrls = {};
+    var rejectUrls = {};
+    {% for student in students %}
+    approveUrls[{{ student.id }}] = "{{ url_for('approve_student', student_id=student.id) }}";
+    rejectUrls[{{ student.id }}]  = "{{ url_for('reject_student',  student_id=student.id) }}";
+    {% endfor %}
+
+    function showConfirm(id, action) {
+        // Hide default actions row
+        document.getElementById('actions-' + id).style.display = 'none';
+        // Show confirm row
+        var confirmRow = document.getElementById('confirm-' + id);
+        confirmRow.style.display = 'flex';
+        // Set message & form action
+        var msg = document.getElementById('confirm-msg-' + id);
+        var form = document.getElementById('form-' + id);
+        if (action === 'approve') {
+            msg.textContent = 'Approve this student? They will be recognised during attendance.';
+            form.action = approveUrls[id];
+            form.method = 'POST';
+        } else {
+            msg.textContent = 'Permanently DELETE this student record? This cannot be undone.';
+            form.action = rejectUrls[id];
+            form.method = 'POST';
+            document.getElementById('confirm-yes-' + id).className = 'btn-reject';
+            document.getElementById('confirm-yes-' + id).style.width = '100%';
+        }
+    }
+
+    function hideConfirm(id) {
+        document.getElementById('confirm-' + id).style.display = 'none';
+        document.getElementById('actions-' + id).style.display = 'flex';
+        // Reset yes button class in case it was changed
+        document.getElementById('confirm-yes-' + id).className = 'btn-approve';
+    }
+</script>
+
+{% endblock %}

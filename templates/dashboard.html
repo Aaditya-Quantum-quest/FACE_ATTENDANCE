@@ -1,0 +1,325 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard Overview{% endblock %}
+
+{% block head %}
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    .stats-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 25px;
+        margin-bottom: 30px;
+    }
+
+    .stat-card {
+        display: flex;
+        align-items: center;
+        padding: 25px;
+        gap: 20px;
+    }
+
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+        box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.1);
+    }
+
+    .stat-icon.primary {
+        background: linear-gradient(135deg, rgba(88, 166, 255, 0.2), rgba(31, 111, 235, 0.4));
+        color: var(--primary-color);
+        border: 1px solid rgba(88, 166, 255, 0.3);
+    }
+
+    .stat-icon.success {
+        background: linear-gradient(135deg, rgba(46, 160, 67, 0.2), rgba(35, 134, 54, 0.4));
+        color: var(--success-color);
+        border: 1px solid rgba(46, 160, 67, 0.3);
+    }
+
+    .stat-icon.accent {
+        background: linear-gradient(135deg, rgba(138, 43, 226, 0.2), rgba(102, 51, 153, 0.4));
+        color: var(--accent-color);
+        border: 1px solid rgba(138, 43, 226, 0.3);
+    }
+
+    .stat-info h3 {
+        font-size: 2rem;
+        margin-bottom: 5px;
+    }
+
+    .stat-info p {
+        color: #8b949e;
+        font-size: 0.95rem;
+    }
+
+    .charts-container {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 25px;
+        margin-bottom: 30px;
+    }
+
+    .chart-card {
+        min-height: 350px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .chart-header {
+        margin-bottom: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .chart-header h3 {
+        font-size: 1.2rem;
+        color: #fff;
+    }
+
+    .chart-body {
+        flex: 1;
+        position: relative;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 1024px) {
+        .charts-container {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-title">
+        <h1>Dashboard Overview</h1>
+        <p>Real-time system insights for today: {{ today_date }}</p>
+    </div>
+    <div class="page-actions">
+        <a href="{{ url_for('attendance') }}" class="btn"><i class="fas fa-camera"></i> Start Attendance</a>
+    </div>
+</div>
+
+{% if pending_count and pending_count > 0 %}
+<div
+    style="background: linear-gradient(135deg, rgba(210,153,34,0.15), rgba(187,128,9,0.08)); border: 1px solid rgba(210,153,34,0.4); border-radius: 14px; padding: 14px 20px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+    <div style="display: flex; align-items: center; gap: 12px; color: #e3b341;">
+        <i class="fas fa-exclamation-triangle" style="font-size: 1.2rem;"></i>
+        <span style="font-weight: 600;">{{ pending_count }} student{{ 's' if pending_count != 1 else '' }} awaiting
+            approval</span>
+        <span style="color: #8b949e; font-size: 0.88rem;">— These students will NOT be recognised until approved.</span>
+    </div>
+    <a href="{{ url_for('pending_students') }}"
+        style="background: rgba(210,153,34,0.2); border: 1px solid rgba(210,153,34,0.4); color: #e3b341; padding: 7px 16px; border-radius: 8px; text-decoration: none; font-size: 0.88rem; font-weight: 600; display: flex; align-items: center; gap: 6px; transition: background 0.2s;">
+        <i class="fas fa-user-clock"></i> Review Now
+    </a>
+</div>
+{% endif %}
+
+<div class="stats-container">
+    <div class="glass-card stat-card">
+        <div class="stat-icon primary">
+            <i class="fas fa-users"></i>
+        </div>
+        <div class="stat-info">
+            <h3 id="total-students">{{ total_students | default('0') }}</h3>
+            <p>Total Registered Students</p>
+        </div>
+    </div>
+
+    <div class="glass-card stat-card">
+        <div class="stat-icon success">
+            <i class="fas fa-calendar-check"></i>
+        </div>
+        <div class="stat-info">
+            <h3 id="today-present">{{ today_present | default('0') }}</h3>
+            <p>Present Today</p>
+        </div>
+    </div>
+
+    <div class="glass-card stat-card">
+        <div class="stat-icon accent">
+            <i class="fas fa-chart-line"></i>
+        </div>
+        <div class="stat-info">
+            <h3 id="attendance-percent">{{ attendance_percent | default('0') }}%</h3>
+            <p>Attendance Rate</p>
+        </div>
+    </div>
+</div>
+
+<div class="charts-container">
+    <div class="glass-card chart-card">
+        <div class="chart-header">
+            <h3>Weekly Attendance Trend</h3>
+        </div>
+        <div class="chart-body">
+            <canvas id="weeklyChart"></canvas>
+        </div>
+    </div>
+
+    <div class="glass-card chart-card">
+        <div class="chart-header">
+            <h3>Today's Distribution</h3>
+        </div>
+        <div class="chart-body" style="display:flex; justify-content:center; align-items:center;">
+            <canvas id="distributionChart" style="max-height: 250px;"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="glass-card">
+    <div class="chart-header">
+        <h3>Recent Attendance Logs</h3>
+        <a href="{{ url_for('export_report') }}" class="btn"
+            style="width: auto; padding: 8px 15px; font-size: 0.9rem;"><i class="fas fa-download"></i> View All /
+            Export</a>
+    </div>
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; text-align: left;">
+            <thead>
+                <tr style="border-bottom: 1px solid var(--border-color); color: #8b949e;">
+                    <th style="padding: 12px;">Roll Number</th>
+                    <th style="padding: 12px;">Name</th>
+                    <th style="padding: 12px;">Department</th>
+                    <th style="padding: 12px;">Time</th>
+                    <th style="padding: 12px;">Subject</th>
+                    <th style="padding: 12px;">Status</th>
+                </tr>
+            </thead>
+            <tbody id="recent-logs">
+                {% if recent_logs %}
+                {% for log in recent_logs %}
+                <tr style="border-bottom: 1px solid rgba(48,54,61,0.5);">
+                    <td style="padding: 12px; font-weight: 500;">{{ log.roll_number }}</td>
+                    <td style="padding: 12px;">{{ log.name }}</td>
+                    <td style="padding: 12px;">{{ log.department }}</td>
+                    <td style="padding: 12px;">{{ log.time }}</td>
+                    <td style="padding: 12px;">{{ log.subject }}</td>
+                    <td style="padding: 12px;"><span
+                            style="background: rgba(46,160,67,0.2); color: var(--success-color); padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: 600;">Present</span>
+                    </td>
+                </tr>
+                {% endfor %}
+                {% else %}
+                <tr>
+                    <td colspan="6" style="padding: 20px; text-align: center; color: #8b949e;">No attendance logs for
+                        today yet.</td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+
+<!-- Backend data injected safely as JSON — keeps JS linter clean -->
+<script type="application/json" id="chart-data">
+{
+    "weeklyLabels": {{ weekly_labels | safe }},
+    "weeklyData":  {{ weekly_data  | safe }},
+    "totalStudents": {{ total_students | default(0) }},
+    "todayPresent":  {{ today_present  | default(0) }}
+}
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Read backend data from JSON tag
+        var raw = document.getElementById('chart-data').textContent;
+        var data = JSON.parse(raw);
+        var weeklyLabels = data.weeklyLabels;
+        var weeklyData = data.weeklyData;
+        var totalStudents = data.totalStudents;
+        var todayPresent = data.todayPresent;
+        var absent = totalStudents - todayPresent;
+
+        Chart.defaults.color = '#8b949e';
+        Chart.defaults.font.family = "'Outfit', sans-serif";
+
+        // ── Weekly Trend Chart ──────────────────────────────────
+        var weeklyCtx = document.getElementById('weeklyChart').getContext('2d');
+        var gradientPrimary = weeklyCtx.createLinearGradient(0, 0, 0, 400);
+        gradientPrimary.addColorStop(0, 'rgba(88, 166, 255, 0.5)');
+        gradientPrimary.addColorStop(1, 'rgba(13, 17, 23, 0.1)');
+
+        new Chart(weeklyCtx, {
+            type: 'line',
+            data: {
+                labels: weeklyLabels,
+                datasets: [{
+                    label: 'Present Students',
+                    data: weeklyData,
+                    borderColor: '#58a6ff',
+                    backgroundColor: gradientPrimary,
+                    borderWidth: 3,
+                    pointBackgroundColor: '#fff',
+                    pointBorderColor: '#58a6ff',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(22, 27, 34, 0.9)',
+                        titleColor: '#fff',
+                        bodyColor: '#c9d1d9',
+                        borderColor: 'rgba(48, 54, 61, 0.8)',
+                        borderWidth: 1,
+                        padding: 12,
+                        displayColors: false
+                    }
+                },
+                scales: {
+                    x: { grid: { color: 'rgba(48, 54, 61, 0.3)', drawBorder: false } },
+                    y: { grid: { color: 'rgba(48, 54, 61, 0.3)', drawBorder: false }, beginAtZero: true, ticks: { stepSize: 5 } }
+                }
+            }
+        });
+
+        // ── Distribution Doughnut ────────────────────────────────
+        var distCtx = document.getElementById('distributionChart').getContext('2d');
+
+        new Chart(distCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Present', 'Absent'],
+                datasets: [{
+                    data: [todayPresent, absent],
+                    backgroundColor: ['#2ea043', '#f85149'],
+                    borderColor: 'rgba(22, 27, 34, 1)',
+                    borderWidth: 3,
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '75%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { padding: 20, usePointStyle: true, pointStyle: 'circle' }
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

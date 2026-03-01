@@ -1,0 +1,299 @@
+{% extends 'base.html' %}
+
+{% block title %}Live Attendance Tracking{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-title">
+        <h1>Live Attendance</h1>
+        <p>Real-time facial recognition and attendance marking.</p>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 30px;">
+
+    <!-- Camera Section -->
+    <div class="glass-card" style="display: flex; flex-direction: column;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h3 style="margin: 0;"><i class="fas fa-video" style="color: var(--danger-color);"></i> Live Feed</h3>
+
+            <select id="subject-selector" class="form-control" style="width: auto; padding: 8px 15px;">
+                <option value="Computer Science">Computer Science</option>
+                <option value="Information Technology">Information Technology</option>
+                <option value="Electronics">Electronics</option>
+                <option value="Mechanical">Mechanical</option>
+            </select>
+        </div>
+
+        <div
+            style="position: relative; flex: 1; border-radius: 12px; overflow: hidden; background: #000; border: 2px solid var(--border-color); display: flex; justify-content: center; align-items: center;">
+            <video id="videoElement" autoplay playsinline
+                style="width: 100%; height: 100%; object-fit: cover; display: none;"></video>
+            <canvas id="canvasElement" style="display: none;"></canvas>
+
+            <div id="camera-overlay"
+                style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;">
+                <i class="fas fa-camera"
+                    style="font-size: 4rem; color: rgba(255,255,255,0.2); margin-bottom: 15px;"></i>
+                <p style="color: #8b949e;">Camera inactive</p>
+            </div>
+
+            <div id="scanning-indicator"
+                style="position: absolute; top: 15px; right: 15px; background: rgba(0,0,0,0.6); padding: 5px 10px; border-radius: 20px; font-size: 0.8rem; display: none; align-items: center; gap: 8px;">
+                <span
+                    style="display: inline-block; width: 8px; height: 8px; background: var(--success-color); border-radius: 50%; box-shadow: 0 0 10px var(--success-color); animation: pulse 1.5s infinite;"></span>
+                Scanning...
+            </div>
+        </div>
+
+        <div style="margin-top: 20px; display: flex; gap: 15px;">
+            <button id="startBtn" class="btn" style="flex: 1;"><i class="fas fa-play"></i> Start Session</button>
+            <button id="stopBtn" class="btn"
+                style="flex: 1; display: none; background: linear-gradient(135deg, var(--danger-color), #c93c37);"><i
+                    class="fas fa-stop"></i> End Session</button>
+        </div>
+    </div>
+
+    <!-- Logs Section -->
+    <div class="glass-card" style="display: flex; flex-direction: column;">
+        <h3
+            style="margin-top: 0; margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid var(--border-color);">
+            <i class="fas fa-history" style="color: var(--primary-color);"></i> Recent Detections
+        </h3>
+
+        <div id="attendance-logs"
+            style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 5px; max-height: 500px;">
+            <div style="text-align: center; color: #8b949e; margin-top: 20px; font-style: italic;">
+                System waiting for face detections...
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @keyframes pulse {
+        0% {
+            transform: scale(1);
+            opacity: 1;
+        }
+
+        50% {
+            transform: scale(1.5);
+            opacity: 0.5;
+        }
+
+        100% {
+            transform: scale(1);
+            opacity: 1;
+        }
+    }
+
+    .log-entry {
+        background: rgba(13, 17, 23, 0.6);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 12px 15px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        animation: fadeInDown 0.4s ease forwards;
+    }
+
+    .log-entry.success {
+        border-left: 3px solid var(--success-color);
+    }
+
+    .log-entry.warning {
+        border-left: 3px solid #d29922;
+    }
+
+    .log-entry.danger {
+        border-left: 3px solid var(--danger-color);
+    }
+
+    .log-info h4 {
+        margin: 0 0 4px 0;
+        font-size: 0.95rem;
+    }
+
+    .log-info p {
+        margin: 0;
+        font-size: 0.8rem;
+        color: #8b949e;
+    }
+
+    .log-status {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 3px 8px;
+        border-radius: 20px;
+    }
+
+    .log-status.success {
+        background: rgba(46, 160, 67, 0.2);
+        color: var(--success-color);
+    }
+
+    .log-status.warning {
+        background: rgba(210, 153, 34, 0.2);
+        color: #d29922;
+    }
+
+    .log-status.danger {
+        background: rgba(248, 81, 73, 0.2);
+        color: var(--danger-color);
+    }
+
+    @keyframes fadeInDown {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const video = document.getElementById('videoElement');
+        const canvas = document.getElementById('canvasElement');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const subjectSelector = document.getElementById('subject-selector');
+        const overlay = document.getElementById('camera-overlay');
+        const scanningIndicator = document.getElementById('scanning-indicator');
+        const logsContainer = document.getElementById('attendance-logs');
+
+        let stream = null;
+        let scanInterval = null;
+        let isProcessing = false;
+
+        // Use a set to throttle the same person log display
+        const recentDetections = new Set();
+
+        const appendLog = (type, title, subtitle, statusText) => {
+            // Remove placeholder if exists
+            if (logsContainer.children.length === 1 && logsContainer.children[0].tagName === 'DIV' && logsContainer.children[0].style.textAlign === 'center') {
+                logsContainer.innerHTML = '';
+            }
+
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry ${type}`;
+            logEntry.innerHTML = `
+                <div class="log-info">
+                    <h4>${title}</h4>
+                    <p>${subtitle}</p>
+                </div>
+                <div class="log-status ${type}">${statusText}</div>
+            `;
+
+            logsContainer.prepend(logEntry);
+
+            // Keep only last 20 logs
+            if (logsContainer.children.length > 20) {
+                logsContainer.removeChild(logsContainer.lastChild);
+            }
+        };
+
+        const processFrame = async () => {
+            // Skip frame if still processing previous response or stopped
+            if (isProcessing || !stream) return;
+
+            isProcessing = true;
+
+            try {
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+
+                // Reduce quality slightly for faster processing
+                const frameData = canvas.toDataURL('image/jpeg', 0.8);
+                const subject = subjectSelector.value;
+
+                const response = await fetch('/mark_attendance', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image: frameData, subject: subject })
+                });
+
+                const data = await response.json();
+
+                if (data.status === 'success') {
+                    data.results.forEach(result => {
+                        const uniqueId = result.id || 'unknown';
+
+                        // Prevent logging the same face constantly within a short window
+                        if (!recentDetections.has(uniqueId)) {
+                            recentDetections.add(uniqueId);
+                            setTimeout(() => recentDetections.delete(uniqueId), 10000); // 10s cooldown
+
+                            if (result.type === 'known') {
+                                if (result.attendance_marked) {
+                                    appendLog('success', result.name, `Roll: ${result.roll_number} • ${new Date().toLocaleTimeString()}`, 'Marked');
+                                } else {
+                                    appendLog('warning', result.name, `Roll: ${result.roll_number} • Already marked today`, 'Duplicate');
+                                }
+                            } else if (result.type === 'unknown') {
+                                appendLog('danger', 'Unknown Face', `Detected • ${new Date().toLocaleTimeString()}`, 'Alert');
+                            }
+                        }
+                    });
+                }
+            } catch (error) {
+                console.error('Error processing frame:', error);
+            } finally {
+                isProcessing = false;
+            }
+        };
+
+        startBtn.addEventListener('click', async () => {
+            try {
+                // Ask for high video quality, but default constraints are usually fine
+                stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 } } });
+                video.srcObject = stream;
+
+                video.onloadedmetadata = () => {
+                    video.style.display = 'block';
+                    overlay.style.display = 'none';
+                    startBtn.style.display = 'none';
+                    stopBtn.style.display = 'inline-block';
+                    scanningIndicator.style.display = 'flex';
+
+                    // Capture a frame every 1.5 seconds (adjust interval based on server capabilities)
+                    scanInterval = setInterval(processFrame, 1500);
+                };
+            } catch (err) {
+                console.error("Camera access denied:", err);
+                alert("Please enable camera access to mark attendance.");
+            }
+        });
+
+        stopBtn.addEventListener('click', () => {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            if (scanInterval) {
+                clearInterval(scanInterval);
+                scanInterval = null;
+            }
+
+            video.style.display = 'none';
+            overlay.style.display = 'flex';
+            startBtn.style.display = 'inline-block';
+            stopBtn.style.display = 'none';
+            scanningIndicator.style.display = 'none';
+        });
+
+        window.addEventListener('beforeunload', () => {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+        });
+    });
+</script>
+{% endblock %}

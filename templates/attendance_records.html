@@ -1,0 +1,471 @@
+{% extends 'base.html' %}
+
+{% block title %}Attendance Records{% endblock %}
+
+{% block head %}
+<style>
+    /* ===== Page Header ===== */
+    .records-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+
+    .records-title h1 {
+        font-size: 1.8rem;
+        color: #fff;
+        margin-bottom: 5px;
+    }
+
+    .records-title p {
+        color: #8b949e;
+        font-size: 0.95rem;
+    }
+
+    /* ===== Date Picker Form ===== */
+    .date-picker-form {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .date-picker-form label {
+        color: #c9d1d9;
+        font-size: 0.9rem;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    .date-input-wrapper {
+        position: relative;
+    }
+
+    .date-input-wrapper i {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #58a6ff;
+        pointer-events: none;
+        font-size: 0.9rem;
+    }
+
+    input[type="date"]#date-picker {
+        background: rgba(22, 27, 34, 0.8);
+        border: 1px solid rgba(48, 54, 61, 0.8);
+        border-radius: 10px;
+        color: #c9d1d9;
+        padding: 10px 14px 10px 36px;
+        font-size: 0.95rem;
+        font-family: 'Outfit', sans-serif;
+        outline: none;
+        transition: border-color 0.2s, box-shadow 0.2s;
+        cursor: pointer;
+    }
+
+    input[type="date"]#date-picker:focus {
+        border-color: #58a6ff;
+        box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.15);
+    }
+
+    input[type="date"]#date-picker::-webkit-calendar-picker-indicator {
+        filter: invert(0.7) sepia(1) saturate(3) hue-rotate(190deg);
+        cursor: pointer;
+    }
+
+    .btn-view {
+        background: linear-gradient(135deg, #1f6feb, #388bfd);
+        color: #fff;
+        border: none;
+        border-radius: 10px;
+        padding: 10px 20px;
+        font-size: 0.9rem;
+        font-family: 'Outfit', sans-serif;
+        font-weight: 600;
+        cursor: pointer;
+        transition: opacity 0.2s, transform 0.15s;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .btn-view:hover {
+        opacity: 0.9;
+        transform: translateY(-1px);
+    }
+
+    /* ===== Available Dates Chips ===== */
+    .date-chips-section {
+        margin-bottom: 28px;
+    }
+
+    .date-chips-label {
+        color: #8b949e;
+        font-size: 0.82rem;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .date-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .date-chip {
+        background: rgba(31, 111, 235, 0.12);
+        border: 1px solid rgba(88, 166, 255, 0.25);
+        border-radius: 20px;
+        padding: 5px 14px;
+        font-size: 0.82rem;
+        color: #58a6ff;
+        text-decoration: none;
+        transition: background 0.2s, border-color 0.2s;
+        cursor: pointer;
+    }
+
+    .date-chip:hover {
+        background: rgba(88, 166, 255, 0.2);
+        border-color: rgba(88, 166, 255, 0.5);
+    }
+
+    .date-chip.active-chip {
+        background: rgba(88, 166, 255, 0.25);
+        border-color: #58a6ff;
+        font-weight: 600;
+    }
+
+    .no-dates-hint {
+        color: #8b949e;
+        font-size: 0.85rem;
+        font-style: italic;
+    }
+
+    /* ===== Summary Stats ===== */
+    .stats-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 20px;
+        margin-bottom: 28px;
+    }
+
+    .stat-mini-card {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 20px 24px;
+    }
+
+    .stat-mini-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.4rem;
+        flex-shrink: 0;
+    }
+
+    .stat-mini-icon.blue {
+        background: linear-gradient(135deg, rgba(88, 166, 255, 0.2), rgba(31, 111, 235, 0.35));
+        color: #58a6ff;
+        border: 1px solid rgba(88, 166, 255, 0.3);
+    }
+
+    .stat-mini-icon.green {
+        background: linear-gradient(135deg, rgba(46, 160, 67, 0.2), rgba(35, 134, 54, 0.35));
+        color: #2ea043;
+        border: 1px solid rgba(46, 160, 67, 0.3);
+    }
+
+    .stat-mini-icon.purple {
+        background: linear-gradient(135deg, rgba(138, 43, 226, 0.2), rgba(102, 51, 153, 0.35));
+        color: #8a2be2;
+        border: 1px solid rgba(138, 43, 226, 0.3);
+    }
+
+    .stat-mini-info .stat-value {
+        font-size: 1.7rem;
+        font-weight: 700;
+        color: #fff;
+        line-height: 1;
+        margin-bottom: 4px;
+    }
+
+    .stat-mini-info .stat-label {
+        font-size: 0.82rem;
+        color: #8b949e;
+    }
+
+    /* ===== Table Card ===== */
+    .table-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .table-card-header h3 {
+        font-size: 1.1rem;
+        color: #fff;
+    }
+
+    .table-card-header .record-count {
+        color: #8b949e;
+        font-size: 0.85rem;
+        margin-top: 2px;
+    }
+
+    .btn-download {
+        background: linear-gradient(135deg, rgba(46, 160, 67, 0.25), rgba(35, 134, 54, 0.4));
+        color: #2ea043;
+        border: 1px solid rgba(46, 160, 67, 0.4);
+        border-radius: 10px;
+        padding: 9px 18px;
+        font-size: 0.88rem;
+        font-family: 'Outfit', sans-serif;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+    }
+
+    .btn-download:hover {
+        background: linear-gradient(135deg, rgba(46, 160, 67, 0.4), rgba(35, 134, 54, 0.6));
+        transform: translateY(-1px);
+        box-shadow: 0 4px 15px rgba(46, 160, 67, 0.2);
+    }
+
+    /* ===== Attendance Table ===== */
+    .records-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+    .records-table thead tr {
+        border-bottom: 1px solid var(--border-color, rgba(48, 54, 61, 0.8));
+    }
+
+    .records-table th {
+        padding: 12px 14px;
+        color: #8b949e;
+        font-size: 0.82rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .records-table tbody tr {
+        border-bottom: 1px solid rgba(48, 54, 61, 0.4);
+        transition: background 0.15s;
+    }
+
+    .records-table tbody tr:hover {
+        background: rgba(88, 166, 255, 0.05);
+    }
+
+    .records-table td {
+        padding: 13px 14px;
+        color: #c9d1d9;
+        font-size: 0.92rem;
+    }
+
+    .roll-badge {
+        font-weight: 600;
+        color: #58a6ff;
+    }
+
+    .status-present {
+        display: inline-block;
+        background: rgba(46, 160, 67, 0.15);
+        color: #2ea043;
+        border: 1px solid rgba(46, 160, 67, 0.3);
+        padding: 3px 12px;
+        border-radius: 20px;
+        font-size: 0.78rem;
+        font-weight: 600;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #8b949e;
+    }
+
+    .empty-state i {
+        font-size: 3rem;
+        margin-bottom: 16px;
+        opacity: 0.4;
+        display: block;
+    }
+
+    .empty-state p {
+        font-size: 1rem;
+        margin-bottom: 8px;
+    }
+
+    .empty-state small {
+        font-size: 0.85rem;
+        opacity: 0.7;
+    }
+
+    @media (max-width: 768px) {
+        .records-header {
+            flex-direction: column;
+        }
+
+        .date-picker-form {
+            width: 100%;
+        }
+
+        input[type="date"]#date-picker {
+            width: 100%;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- ===== Page Header + Date Picker ===== -->
+<div class="records-header">
+    <div class="records-title">
+        <h1><i class="fas fa-calendar-alt" style="color: #58a6ff; margin-right: 10px;"></i>Attendance Records</h1>
+        <p>Showing attendance for: <strong style="color: #fff;">{{ display_date }}</strong></p>
+    </div>
+
+    <form method="GET" action="{{ url_for('attendance_records') }}" class="date-picker-form">
+        <label for="date-picker"><i class="fas fa-filter"></i> Select Date:</label>
+        <div class="date-input-wrapper">
+            <i class="fas fa-calendar"></i>
+            <input type="date" id="date-picker" name="date" value="{{ selected_date }}" onchange="this.form.submit()">
+        </div>
+        <button type="submit" class="btn-view">
+            <i class="fas fa-search"></i> View
+        </button>
+    </form>
+</div>
+
+<!-- ===== Quick Date Chips (Past Dates with Records) ===== -->
+{% if available_dates %}
+<div class="date-chips-section">
+    <div class="date-chips-label">
+        <i class="fas fa-history"></i> Dates with records:
+    </div>
+    <div class="date-chips">
+        {% for d in available_dates[:15] %}
+        <a href="{{ url_for('attendance_records', date=d) }}"
+            class="date-chip {% if d == selected_date %}active-chip{% endif %}">
+            {{ d }}
+        </a>
+        {% endfor %}
+        {% if available_dates | length > 15 %}
+        <span class="date-chip" style="cursor: default; opacity: 0.6;">+{{ available_dates|length - 15 }} more</span>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<!-- ===== Summary Stats ===== -->
+<div class="stats-row">
+    <div class="glass-card stat-mini-card">
+        <div class="stat-mini-icon blue">
+            <i class="fas fa-users"></i>
+        </div>
+        <div class="stat-mini-info">
+            <div class="stat-value">{{ total_students }}</div>
+            <div class="stat-label">Total Students</div>
+        </div>
+    </div>
+
+    <div class="glass-card stat-mini-card">
+        <div class="stat-mini-icon green">
+            <i class="fas fa-user-check"></i>
+        </div>
+        <div class="stat-mini-info">
+            <div class="stat-value">{{ present_count }}</div>
+            <div class="stat-label">Present on {{ display_date }}</div>
+        </div>
+    </div>
+
+    <div class="glass-card stat-mini-card">
+        <div class="stat-mini-icon purple">
+            <i class="fas fa-percentage"></i>
+        </div>
+        <div class="stat-mini-info">
+            <div class="stat-value">{{ attendance_percent }}%</div>
+            <div class="stat-label">Attendance Rate</div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== Attendance Table ===== -->
+<div class="glass-card" style="padding: 24px;">
+    <div class="table-card-header">
+        <div>
+            <h3>Attendance Log — {{ display_date }}</h3>
+            <div class="record-count">{{ present_count }} record{{ 's' if present_count != 1 else '' }} found</div>
+        </div>
+        {% if records %}
+        <a href="{{ url_for('export_report_by_date', date=selected_date) }}" class="btn-download">
+            <i class="fas fa-file-csv"></i> Download CSV for {{ selected_date }}
+        </a>
+        {% endif %}
+    </div>
+
+    <div style="overflow-x: auto;">
+        {% if records %}
+        <table class="records-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Roll Number</th>
+                    <th>Student Name</th>
+                    <th>Department</th>
+                    <th>Time Marked</th>
+                    <th>Subject</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in records %}
+                <tr>
+                    <td style="color: #8b949e;">{{ loop.index }}</td>
+                    <td class="roll-badge">{{ log.roll_number }}</td>
+                    <td><strong>{{ log.name }}</strong></td>
+                    <td>{{ log.department }}</td>
+                    <td>{{ log.time }}</td>
+                    <td>{{ log.subject }}</td>
+                    <td><span class="status-present">✓ Present</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-calendar-times"></i>
+            <p>No attendance records found for <strong style="color: #fff;">{{ display_date }}</strong></p>
+            <small>Try selecting a different date from the chips above, or use the date picker.</small>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    // Set max date for date picker to today
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('date-picker').setAttribute('max', today);
+</script>
+{% endblock %}
